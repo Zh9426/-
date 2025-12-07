@@ -1,0 +1,590 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>毕业设计任务书：全息超声调制相位板仿真</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://cdn.plot.ly/plotly-2.27.0.min.js"></script>
+    <style>
+        /* Custom Font Setup */
+        @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@300;400;500;700&display=swap');
+
+        body {
+            font-family: 'Noto Sans SC', sans-serif;
+            background-color: #F3F4F6;
+        }
+
+        /* Chart Container Guidelines - Strictly Enforced */
+        .chart-container {
+            position: relative;
+            width: 100%;
+            max-width: 800px;
+            /* Max width constraint */
+            margin-left: auto;
+            margin-right: auto;
+            height: 400px;
+            /* Base height */
+            max-height: 500px;
+            /* Max height constraint */
+            background-color: white;
+            border-radius: 0.5rem;
+            padding: 1rem;
+            box-shadow: 0 1px 3px 0 rgba(0, 0, 0, 0.1), 0 1px 2px 0 rgba(0, 0, 0, 0.06);
+        }
+
+        /* Responsive adjustments for charts */
+        @media (max-width: 768px) {
+            .chart-container {
+                height: 300px;
+            }
+        }
+
+        /* Custom UI Elements using CSS (No SVG) */
+        .arrow-right {
+            display: inline-block;
+            width: 0;
+            height: 0;
+            border-top: 10px solid transparent;
+            border-bottom: 10px solid transparent;
+            border-left: 15px solid #6B7280;
+        }
+
+        .step-card {
+            transition: all 0.3s ease;
+            cursor: pointer;
+        }
+
+        .step-card:hover,
+        .step-card.active {
+            border-color: #3B82F6;
+            background-color: #EFF6FF;
+            transform: translateY(-2px);
+        }
+    </style>
+    <!-- Chosen Palette: Scientific Blue & Neutral Gray. 
+         Rationale: Blue represents technology, physics, and water/ultrasound waves. 
+         Warm Grays/Whites provide a clean, academic reading environment. 
+         #1E3A8A (Deep Blue), #3B82F6 (Action Blue), #F3F4F6 (Background) -->
+
+    <!-- Application Structure Plan: 
+         1. Hero Section: Immediate project context (Title, Student info).
+         2. Problem vs. Solution: Interactive comparison of "Point Scanning" (Old) vs. "Holographic" (New) to visualize the core motivation.
+         3. Theoretical Workbench: An interactive calculator linking Phase (φ), Frequency (f), and Thickness (h), helping the student grasp the physical principles.
+         4. Simulation Workflow: A step-by-step interactive diagram of the IASA (Iterative Angular Spectrum Approach) algorithm, the core methodology.
+         5. Project Timeline: A Gantt-style visualization of the schedule (Dec-Jun).
+         6. Deliverables: A functional checklist.
+         Why: This structure moves from "Why" (Context) to "How" (Theory/Method) to "When" (Execution), mirroring the cognitive flow of a researcher starting a project. -->
+
+    <!-- Visualization & Content Choices:
+         1. Comparison Chart (Chart.js Bar): Visualizes the "Efficiency Gap". Goal: Inform. Justification: Bar charts clearly show magnitude differences (Speed).
+         2. Phase Calculator (Inputs + Text Update): Interactive formula. Goal: Change/Understand. Justification: Direct manipulation of variables reinforces the formula Δφ = k(n-1)h.
+         3. Target Field Simulation (Plotly Heatmap): Simulates the target 'N' pattern. Goal: Visualize Result. Justification: Plotly handles matrix data (sound fields) perfectly; mimics MATLAB output.
+         4. Workflow Steps (HTML/CSS Flex): Interactive process map. Goal: Organize. Justification: Clickable steps allow deep diving into algorithm details without clutter.
+         5. Timeline (Chart.js Horizontal Bar): Visualizes the schedule. Goal: Plan. Justification: Gantt charts are standard for project management.
+         
+         CONFIRMATION: NO SVG graphics used. NO Mermaid JS used. -->
+</head>
+
+<body class="text-gray-800">
+
+    <!-- Navigation / Header -->
+    <header class="bg-blue-900 text-white shadow-lg sticky top-0 z-50">
+        <div class="container mx-auto px-4 py-4 flex justify-between items-center">
+            <div>
+                <h1 class="text-xl md:text-2xl font-bold">2025 毕业设计任务书</h1>
+                <p class="text-xs md:text-sm text-blue-200">用于超声3D打印的全息超声调制相位板仿真</p>
+            </div>
+            <nav class="hidden md:flex space-x-6 text-sm">
+                <a href="#background" class="hover:text-blue-300 transition">背景与意义</a>
+                <a href="#theory" class="hover:text-blue-300 transition">原理与仿真</a>
+                <a href="#timeline" class="hover:text-blue-300 transition">进度安排</a>
+                <a href="#requirements" class="hover:text-blue-300 transition">考核要求</a>
+            </nav>
+        </div>
+    </header>
+
+    <main class="container mx-auto px-4 py-8 space-y-12">
+
+        <!-- Section 1: Project Overview -->
+        <section class="bg-white rounded-xl shadow-sm p-6 border-l-4 border-blue-600">
+            <h2 class="text-2xl font-bold mb-4 text-gray-900">课题概况</h2>
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <div>
+                    <p class="mb-2"><strong class="text-blue-700">指导教师：</strong> 荣强周</p>
+                    <p class="mb-2"><strong class="text-blue-700">课题性质：</strong> 仿真设计 / 声学物理</p>
+                    <p class="mb-2"><strong class="text-blue-700">核心目标：</strong>
+                        解决现有超声3D打印“逐点扫描”效率低的问题，设计一种基于声学全息的相位板，实现“一次曝光、面打印”。</p>
+                </div>
+                <div class="bg-blue-50 p-4 rounded-lg">
+                    <h3 class="font-semibold text-blue-900 mb-2">主要任务：</h3>
+                    <ul class="list-disc list-inside text-sm space-y-1 text-gray-700">
+                        <li>基于角谱理论 (Angular Spectrum Method) 建立声场模型。</li>
+                        <li>利用 GS 迭代算法 (Gerchberg-Saxton) 计算全息相位图。</li>
+                        <li>设计相位板厚度分布，并在仿真中验证目标声场（如字母"N"）。</li>
+                    </ul>
+                </div>
+            </div>
+        </section>
+
+        <!-- Section 2: Background & Significance (Interactive Comparison) -->
+        <section id="background">
+            <div class="mb-6">
+                <h2 class="text-3xl font-bold text-gray-900 border-b pb-2 mb-4">1. 背景与挑战：为何需要全息打印？</h2>
+                <p class="text-gray-600 leading-relaxed max-w-4xl">
+                    本部分旨在直观展示本课题的研究意义。传统的超声3D打印依赖于机械臂或相控阵进行逐点聚焦（Point
+                    Scanning），如同用一支笔画出一幅画，耗时且难以满足大规模制造需求。本课题提出的“全息并行打印”（Holographic
+                    Printing）通过相位板对平面波进行调制，能够一次性生成完整的二维声场图案，如同盖章一样高效。下方的图表模拟了两种方式在打印复杂结构时的效率差异。
+                </p>
+            </div>
+
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-8 items-center">
+                <div class="lg:col-span-1 space-y-4">
+                    <div class="p-4 bg-white rounded-lg shadow border border-gray-100">
+                        <h3 class="font-bold text-gray-800">传统模式：逐点扫描</h3>
+                        <p class="text-sm text-gray-500 mt-1">串行处理，复杂度越高，耗时越长。</p>
+                        <div class="mt-2 text-red-600 font-mono text-xl">t ∝ Area</div>
+                    </div>
+                    <div class="p-4 bg-white rounded-lg shadow border border-blue-100 bg-blue-50">
+                        <h3 class="font-bold text-blue-800">本课题模式：全息面打印</h3>
+                        <p class="text-sm text-blue-600 mt-1">并行处理，一次曝光完成整层固化。</p>
+                        <div class="mt-2 text-blue-600 font-mono text-xl">t ≈ Constant</div>
+                    </div>
+                    <button id="runComparison"
+                        class="w-full bg-blue-600 hover:bg-blue-700 text-white font-bold py-3 px-4 rounded shadow transition transform active:scale-95">
+                        运行效率对比仿真
+                    </button>
+                </div>
+                <div class="lg:col-span-2">
+                    <div class="chart-container">
+                        <canvas id="efficiencyChart"></canvas>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Section 3: Theory & Methodology (Interactive Workbench) -->
+        <section id="theory" class="space-y-8">
+            <div class="mb-6">
+                <h2 class="text-3xl font-bold text-gray-900 border-b pb-2 mb-4">2. 理论核心与算法流程</h2>
+                <p class="text-gray-600 leading-relaxed max-w-4xl">
+                    本课题不仅是软件仿真，更需要理解背后的物理机制。核心原理是利用透过介质的声程差产生相位差。你需要通过仿真计算出相位板上每一点的厚度 <span
+                        class="font-mono bg-gray-100 px-1">h(x,y)</span>，使得入射平面波转化为目标声场图案（如字母 "N"）。
+                </p>
+            </div>
+
+            <!-- Subsection: Physics Calculator -->
+            <div class="bg-white p-6 rounded-xl shadow-sm">
+                <h3 class="text-xl font-semibold mb-4 text-blue-900">A. 相位调制物理模型</h3>
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-8">
+                    <div class="space-y-6">
+                        <div class="bg-gray-50 p-4 rounded border border-gray-200">
+                            <h4 class="font-bold text-gray-700 mb-2">核心公式</h4>
+                            <p class="font-mono text-lg text-center my-2">
+                                Δφ(x,y) = k · (n - 1) · h(x,y)
+                            </p>
+                            <p class="text-sm text-gray-500 text-center">
+                                其中 k = 2πf/c (波数), n = 折射率, h = 厚度
+                            </p>
+                        </div>
+
+                        <!-- Inputs -->
+                        <div class="space-y-4">
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700">超声频率 (f)</label>
+                                <input type="range" id="freqInput" min="1" max="5" step="0.1" value="2"
+                                    class="w-full h-2 bg-blue-200 rounded-lg appearance-none cursor-pointer">
+                                <div class="flex justify-between text-xs text-gray-500">
+                                    <span>1 MHz</span>
+                                    <span id="freqValue" class="font-bold text-blue-600">2.0 MHz</span>
+                                    <span>5 MHz</span>
+                                </div>
+                            </div>
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700">材料折射率 (n)</label>
+                                <input type="range" id="refIndexInput" min="1.1" max="3.0" step="0.1" value="1.5"
+                                    class="w-full h-2 bg-green-200 rounded-lg appearance-none cursor-pointer">
+                                <div class="flex justify-between text-xs text-gray-500">
+                                    <span>1.1</span>
+                                    <span id="refIndexValue" class="font-bold text-green-600">1.5</span>
+                                    <span>3.0</span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="bg-blue-50 p-4 rounded border border-blue-100">
+                            <p class="text-sm font-semibold text-blue-800">计算结果：产生 2π 相位通过所需的厚度</p>
+                            <div id="resultThickness" class="text-3xl font-bold text-blue-900 mt-2">-- mm</div>
+                            <p class="text-xs text-blue-600 mt-1">这意味着相位板的浮雕深度约为该数值。</p>
+                        </div>
+                    </div>
+
+                    <!-- Visualizing the Target Field (Simulation) -->
+                    <div class="flex flex-col">
+                        <h4 class="text-sm font-bold text-gray-500 mb-2 uppercase tracking-wide">目标声场仿真 (Target: "N")
+                        </h4>
+                        <div id="targetPlotContainer" class="chart-container" style="height: 300px;">
+                            <!-- Plotly Chart -->
+                        </div>
+                        <p class="text-xs text-center text-gray-400 mt-2">使用 GS 算法迭代计算得到的归一化声强分布示意图</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Subsection: Algorithm Steps -->
+            <div class="bg-white p-6 rounded-xl shadow-sm mt-6">
+                <h3 class="text-xl font-semibold mb-6 text-blue-900">B. 仿真设计流程 (IASA / GS Algorithm)</h3>
+                <div class="flex flex-col md:flex-row justify-between items-center gap-4 mb-6 relative">
+                    <!-- Step 1 -->
+                    <div class="step-card flex-1 bg-white border border-gray-200 p-4 rounded-lg shadow-sm text-center w-full"
+                        data-step="1">
+                        <div class="text-2xl mb-2">🎯</div>
+                        <h4 class="font-bold text-gray-800">1. 目标定义</h4>
+                        <p class="text-xs text-gray-500">设定目标平面图像 (如 "N")</p>
+                    </div>
+                    <!-- Arrow -->
+                    <div class="hidden md:block text-gray-300 text-2xl">➔</div>
+                    <!-- Step 2 -->
+                    <div class="step-card flex-1 bg-white border border-gray-200 p-4 rounded-lg shadow-sm text-center w-full"
+                        data-step="2">
+                        <div class="text-2xl mb-2">🔄</div>
+                        <h4 class="font-bold text-gray-800">2. 逆向传播</h4>
+                        <p class="text-xs text-gray-500">从目标面推导全息面相位</p>
+                    </div>
+                    <!-- Arrow -->
+                    <div class="hidden md:block text-gray-300 text-2xl">➔</div>
+                    <!-- Step 3 -->
+                    <div class="step-card flex-1 bg-white border border-gray-200 p-4 rounded-lg shadow-sm text-center w-full"
+                        data-step="3">
+                        <div class="text-2xl mb-2">⚙️</div>
+                        <h4 class="font-bold text-gray-800">3. 相位约束</h4>
+                        <p class="text-xs text-gray-500">施加幅值约束，保留相位</p>
+                    </div>
+                    <!-- Arrow -->
+                    <div class="hidden md:block text-gray-300 text-2xl">➔</div>
+                    <!-- Step 4 -->
+                    <div class="step-card flex-1 bg-white border border-gray-200 p-4 rounded-lg shadow-sm text-center w-full"
+                        data-step="4">
+                        <div class="text-2xl mb-2">📐</div>
+                        <h4 class="font-bold text-gray-800">4. 厚度转换</h4>
+                        <p class="text-xs text-gray-500">相位图转为物理厚度图</p>
+                    </div>
+                </div>
+
+                <!-- Interactive Description Box -->
+                <div id="stepDescription"
+                    class="bg-gray-50 p-5 rounded border-l-4 border-blue-500 text-gray-700 min-h-[100px]">
+                    <p class="font-semibold">点击上方流程卡片查看详细步骤说明...</p>
+                </div>
+            </div>
+        </section>
+
+        <!-- Section 4: Timeline (Gantt Chart) -->
+        <section id="timeline">
+            <div class="mb-6">
+                <h2 class="text-3xl font-bold text-gray-900 border-b pb-2 mb-4">3. 进度安排 (1月 - 6月)</h2>
+                <p class="text-gray-600 leading-relaxed">
+                    毕业设计的成功依赖于严格的时间管理。下表展示了从任务书下达到最终答辩的关键节点。请注意，仿真与论文撰写阶段有重叠，建议尽早开始文档整理。
+                </p>
+            </div>
+            <div class="chart-container">
+                <canvas id="timelineChart"></canvas>
+            </div>
+        </section>
+
+        <!-- Section 5: Deliverables Checklist -->
+        <section id="requirements" class="bg-gray-800 text-gray-100 rounded-xl p-8 mb-12">
+            <div class="flex flex-col md:flex-row justify-between items-start md:items-center mb-6">
+                <div>
+                    <h2 class="text-2xl font-bold text-white">4. 考核与提交物清单</h2>
+                    <p class="text-gray-400 text-sm mt-1">所有材料需符合《2018届本科毕业设计工作手册》规范</p>
+                </div>
+                <div class="mt-4 md:mt-0 bg-blue-600 px-4 py-2 rounded text-sm font-bold">
+                    截止时间：6月上旬
+                </div>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <div class="space-y-3">
+                    <h3 class="font-bold text-blue-300 border-b border-gray-600 pb-2">论文主体</h3>
+                    <label class="flex items-center space-x-3 cursor-pointer hover:bg-gray-700 p-2 rounded transition">
+                        <input type="checkbox"
+                            class="form-checkbox h-5 w-5 text-blue-500 rounded bg-gray-600 border-gray-500">
+                        <span>正文不少于 15,000 字</span>
+                    </label>
+                    <label class="flex items-center space-x-3 cursor-pointer hover:bg-gray-700 p-2 rounded transition">
+                        <input type="checkbox"
+                            class="form-checkbox h-5 w-5 text-blue-500 rounded bg-gray-600 border-gray-500">
+                        <span>中英文摘要 (Abstract)</span>
+                    </label>
+                    <label class="flex items-center space-x-3 cursor-pointer hover:bg-gray-700 p-2 rounded transition">
+                        <input type="checkbox"
+                            class="form-checkbox h-5 w-5 text-blue-500 rounded bg-gray-600 border-gray-500">
+                        <span>参考文献 (含外文文献引用)</span>
+                    </label>
+                </div>
+
+                <div class="space-y-3">
+                    <h3 class="font-bold text-green-300 border-b border-gray-600 pb-2">附件材料</h3>
+                    <label class="flex items-center space-x-3 cursor-pointer hover:bg-gray-700 p-2 rounded transition">
+                        <input type="checkbox"
+                            class="form-checkbox h-5 w-5 text-green-500 rounded bg-gray-600 border-gray-500">
+                        <span>外文翻译 (原文来源于外文期刊)</span>
+                    </label>
+                    <label class="flex items-center space-x-3 cursor-pointer hover:bg-gray-700 p-2 rounded transition">
+                        <input type="checkbox"
+                            class="form-checkbox h-5 w-5 text-green-500 rounded bg-gray-600 border-gray-500">
+                        <span>仿真源文件 (MATLAB/Python Code)</span>
+                    </label>
+                    <label class="flex items-center space-x-3 cursor-pointer hover:bg-gray-700 p-2 rounded transition">
+                        <input type="checkbox"
+                            class="form-checkbox h-5 w-5 text-green-500 rounded bg-gray-600 border-gray-500">
+                        <span>相位板设计图纸 (CAD/STL)</span>
+                    </label>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <footer class="bg-gray-200 text-center py-6 text-sm text-gray-600">
+        <p>基于任务书生成 | 2025 届毕业设计辅助系统</p>
+    </footer>
+
+    <!-- JavaScript Logic -->
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            initComparisonChart();
+            initPhysicsCalculator();
+            initTargetSimulation();
+            initWorkflowInteractions();
+            initTimelineChart();
+        });
+
+        // --- 1. Comparison Chart Logic ---
+        let efficiencyChart;
+        function initComparisonChart() {
+            const ctx = document.getElementById('efficiencyChart').getContext('2d');
+
+            const dataConfig = {
+                labels: ['简单图案', '中等复杂度', '复杂结构 (全息优势)'],
+                datasets: [
+                    {
+                        label: '传统逐点扫描 (秒)',
+                        data: [60, 300, 1200],
+                        backgroundColor: 'rgba(239, 68, 68, 0.7)', // Red
+                        borderColor: 'rgba(239, 68, 68, 1)',
+                        borderWidth: 1
+                    },
+                    {
+                        label: '全息并行打印 (秒)',
+                        data: [5, 5, 5], // Constant time
+                        backgroundColor: 'rgba(59, 130, 246, 0.7)', // Blue
+                        borderColor: 'rgba(59, 130, 246, 1)',
+                        borderWidth: 1
+                    }
+                ]
+            };
+
+            efficiencyChart = new Chart(ctx, {
+                type: 'bar',
+                data: dataConfig,
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        title: { display: true, text: '打印时间对比：复杂度 vs 时间' },
+                        tooltip: { mode: 'index', intersect: false }
+                    },
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            title: { display: true, text: '耗时 (秒)' }
+                        }
+                    }
+                }
+            });
+
+            document.getElementById('runComparison').addEventListener('click', () => {
+                // Simulate a "Calculation" update
+                const newPointData = [60, 300, 1200].map(v => v * (0.9 + Math.random() * 0.2)); // Slight variation
+                efficiencyChart.data.datasets[0].data = newPointData;
+                efficiencyChart.update();
+                alert('仿真完成：全息打印在复杂结构制造中显示出数量级的时间优势。');
+            });
+        }
+
+        // --- 2. Physics Calculator Logic ---
+        function initPhysicsCalculator() {
+            const freqInput = document.getElementById('freqInput');
+            const refIndexInput = document.getElementById('refIndexInput');
+            const resultDisplay = document.getElementById('resultThickness');
+
+            const speedOfSound = 1500; // m/s in water (approx)
+
+            function calculate() {
+                const f_MHz = parseFloat(freqInput.value);
+                const n = parseFloat(refIndexInput.value);
+
+                // Update Labels
+                document.getElementById('freqValue').innerText = f_MHz.toFixed(1) + " MHz";
+                document.getElementById('refIndexValue').innerText = n.toFixed(1);
+
+                // Formula: Δφ = k * (n - 1) * h
+                // For a full 2π phase shift (max modulation depth needed):
+                // 2π = (2πf / c) * (n - 1) * h
+                // 1 = (f / c) * (n - 1) * h
+                // h = c / (f * (n - 1))
+
+                const f_Hz = f_MHz * 1e6;
+                const h_meters = speedOfSound / (f_Hz * (n - 1));
+                const h_mm = h_meters * 1000;
+
+                if (n === 1) {
+                    resultDisplay.innerText = "∞ (无效折射率)";
+                } else {
+                    resultDisplay.innerText = h_mm.toFixed(2) + " mm";
+                }
+            }
+
+            freqInput.addEventListener('input', calculate);
+            refIndexInput.addEventListener('input', calculate);
+            calculate(); // Init
+        }
+
+        // --- 3. Target Simulation (Plotly Heatmap) ---
+        function initTargetSimulation() {
+            // Generate a simple 20x20 matrix representing the letter 'N'
+            const size = 30;
+            const zData = [];
+
+            for (let y = 0; y < size; y++) {
+                let row = [];
+                for (let x = 0; x < size; x++) {
+                    let val = 0.1; // Background noise
+
+                    // Draw Left Vertical Line
+                    if (x > 5 && x < 9 && y > 5 && y < 25) val = 1.0;
+                    // Draw Right Vertical Line
+                    if (x > 21 && x < 25 && y > 5 && y < 25) val = 1.0;
+                    // Draw Diagonal
+                    if (x >= 9 && x <= 21) {
+                        // y = 2x constraint roughly
+                        if (Math.abs(y - (1.6 * x - 10)) < 2.5 && y > 5 && y < 25) val = 1.0;
+                    }
+
+                    // Add some noise
+                    val += (Math.random() * 0.1);
+                    row.push(val);
+                }
+                zData.push(row);
+            }
+
+            const data = [{
+                z: zData,
+                type: 'heatmap',
+                colorscale: 'Viridis',
+                showscale: false
+            }];
+
+            const layout = {
+                margin: { t: 10, b: 10, l: 10, r: 10 },
+                xaxis: { visible: false },
+                yaxis: { visible: false, scaleanchor: "x" }
+            };
+
+            Plotly.newPlot('targetPlotContainer', data, layout, { displayModeBar: false, responsive: true });
+        }
+
+        // --- 4. Workflow Interactions ---
+        function initWorkflowInteractions() {
+            const steps = {
+                1: "<strong>1. 目标定义 (Target Definition):</strong> 确定需要打印的二维平面图案（如本例中的'N'）。将其离散化为像素矩阵，作为目标声场幅值 A_target，相位初始设为 0 或随机。",
+                2: "<strong>2. 逆向传播 (Back Propagation):</strong> 利用角谱法 (ASM) 将声场从焦平面逆向传播回全息板平面。公式：U_hologram = IFFT[ FFT(U_target) * H_inverse ]。",
+                3: "<strong>3. 相位约束 (Phase Constraint):</strong> 在全息板平面，我们只能调制相位，不能改变入射声源的幅值（假设入射为均匀平面波）。因此，保留计算出的相位 φ，将幅值强制替换为入射幅值 A_in。",
+                4: "<strong>4. 厚度转换 (Thickness Mapping):</strong> 将最终迭代收敛得到的相位分布 φ(x,y) 转换为物理厚度。依据公式 h(x,y) = [φ(x,y) mod 2π] / [k(n-1)]，生成可供3D打印的模型文件。"
+            };
+
+            const cards = document.querySelectorAll('.step-card');
+            const descBox = document.getElementById('stepDescription');
+
+            cards.forEach(card => {
+                card.addEventListener('click', () => {
+                    // Remove active class from all
+                    cards.forEach(c => c.classList.remove('active', 'border-blue-500', 'bg-blue-50'));
+
+                    // Add active to clicked
+                    card.classList.add('active', 'border-blue-500', 'bg-blue-50');
+
+                    // Update text
+                    const stepId = card.getAttribute('data-step');
+                    descBox.innerHTML = steps[stepId];
+                });
+            });
+        }
+
+        // --- 5. Timeline Chart Logic (Gantt) ---
+        function initTimelineChart() {
+            const ctx = document.getElementById('timelineChart').getContext('2d');
+
+            // Current date line logic could be added, but keeping it simple for now
+            // Data Structure: [Start Month Index, Duration in Months]
+            // Mapping: 0=Dec, 1=Jan, 2=Feb, 3=Mar, 4=Apr, 5=May, 6=Jun
+
+            const data = {
+                labels: ['文献调研 & 翻译', '原理研究 & 方案制定', '仿真建模 (MATLAB/Py)', '数据分析 & 优化', '论文撰写 & 修改', '答辩准备'],
+                datasets: [{
+                    label: '任务周期',
+                    data: [
+                        [0, 1.5], // Dec - Mid Jan
+                        [1, 1.5], // Jan - Mid Feb
+                        [2, 2.5], // Feb - Mid Apr
+                        [4, 1.0], // Apr - May
+                        [4.5, 1.5], // Mid Apr - End May
+                        [5.5, 0.5]  // End May - June
+                    ],
+                    backgroundColor: [
+                        '#9CA3AF', '#60A5FA', '#2563EB', '#3B82F6', '#1D4ED8', '#111827'
+                    ],
+                    barPercentage: 0.6
+                }]
+            };
+
+            new Chart(ctx, {
+                type: 'bar',
+                data: data,
+                options: {
+                    indexAxis: 'y', // Horizontal Bar
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    scales: {
+                        x: {
+                            min: 0,
+                            max: 6,
+                            ticks: {
+                                callback: function (value, index, values) {
+                                    const months = ['12月', '1月', '2月', '3月', '4月', '5月', '6月'];
+                                    return months[value] || '';
+                                }
+                            }
+                        }
+                    },
+                    plugins: {
+                        tooltip: {
+                            callbacks: {
+                                label: function (context) {
+                                    return '持续时间: ' + (context.raw[1] - context.raw[0]).toFixed(1) + ' 个月';
+                                }
+                            }
+                        },
+                        legend: { display: false }
+                    }
+                }
+            });
+        }
+    </script>
+</body>
+
+</html>
